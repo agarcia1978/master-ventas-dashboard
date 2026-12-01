@@ -1893,8 +1893,8 @@ function renderTarifarioUploads(){
       extra += (u.notas
         ? `<div class="upload-resumen" style="color:var(--danger)">${esc(u.notas)}</div>`
         : '')
-        + (editorRole === 'master' && !(u.revisando_desde) ? `<div class="upload-actions">
-          <button class="btn" onclick="eliminarTarifarioPendiente(${u.id})">Eliminar carga</button>
+        + (editorRole === 'master' ? `<div class="upload-actions">
+          <button class="btn" style="${(info.atascada || info.fallo) ? 'border-color:#E15A5A;color:#E15A5A' : ''}" onclick="eliminarTarifarioPendiente(${u.id})">${u.revisando_desde ? 'Cancelar subida' : 'Eliminar carga'}</button>
         </div>` : '');
     } else if(u.notas){
       extra += `<div class="upload-resumen">${esc(u.notas)}</div>`;
@@ -1963,10 +1963,14 @@ async function rechazarTarifarioUpload(id){
 // Reutiliza la misma RPC de rechazo: la marca como "rechazada" (no se publica nada) y
 // deja de aparecer en la lista de cargas activas, conservando el registro para auditoria.
 async function eliminarTarifarioPendiente(id){
-  if(!confirm('¿Confirmas que deseas eliminar esta carga antes de que sea revisada? No se procesara ni se publicara ninguna tarifa.')) return;
-  const {error} = await sb.rpc('rechazar_tarifario_upload', {p_password: editorPassword, p_id: id, p_editor: editorName, p_motivo: 'Eliminada por el master antes de la revision.'});
+  const u = tarifarioUploads.find(x => x.id === id);
+  const enCurso = !!(u && u.revisando_desde);
+  if(!confirm(enCurso
+    ? '¿Confirmas que deseas CANCELAR esta subida? Se detiene la revision de este archivo y no se publicara ninguna tarifa. Las demas cargas pendientes no se afectan.'
+    : '¿Confirmas que deseas eliminar esta carga antes de que sea revisada? No se procesara ni se publicara ninguna tarifa.')) return;
+  const {error} = await sb.rpc('rechazar_tarifario_upload', {p_password: editorPassword, p_id: id, p_editor: editorName, p_motivo: enCurso ? 'Cancelada por el master durante la revision.' : 'Eliminada por el master antes de la revision.'});
   if(error){ toast('Error: ' + error.message); return; }
-  toast('Carga eliminada');
+  toast(enCurso ? 'Subida cancelada' : 'Carga eliminada');
   await loadTarifarioUploads();
   renderTarifarioUploads();
 }
