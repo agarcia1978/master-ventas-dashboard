@@ -371,12 +371,12 @@ body{
 
   <div id="viewIata" style="display:none">
     <h1 class="page-title">Calendario IATA</h1>
-    <p class="page-sub">Calendario operativo Panama-CASS Export 2027 (IATA Cargo Settlement): periodos de facturacion, cortes y dia de remesa. Fuente: IATA, actualizado el 27 de noviembre de 2026.</p>
+    <p class="page-sub">Calendario operativo Panama-CASS Export 2027 (IATA Cargo Settlement): periodos de facturacion, cortes y dia de pago. Fuente: IATA, actualizado el 27 de noviembre de 2026.</p>
     <div id="iataResumen"></div>
     <div style="overflow-x:auto">
       <table id="iataTabla" style="width:100%;border-collapse:collapse;font-size:12.5px"></table>
     </div>
-    <div style="font-size:11px;color:var(--text-dim);margin-top:10px">Fila resaltada = periodo de facturacion en curso. Filas atenuadas = periodos ya cerrados.</div>
+    <div style="font-size:11px;color:var(--text-dim);margin-top:10px">Fila resaltada = periodo de facturacion en curso. Filas atenuadas = periodos ya cerrados. El dia de pago se muestra en rojo cuando faltan 3 dias o menos.</div>
   </div>
 
 </div>
@@ -898,36 +898,54 @@ function iataFmt(iso){
   const [y, mo, d] = iso.split('-').map(Number);
   return d + ' ' + m[mo-1] + ' ' + y;
 }
+function iataDias(f, hoy){
+  return Math.round((new Date(f+'T00:00:00') - new Date(hoy+'T00:00:00')) / 86400000);
+}
 function renderIata(){
   const hoy = new Date().toISOString().slice(0,10);
   // periodo en curso: el que contiene hoy; si hoy es anterior a todo, el primero
   let idx = IATA_CAL.findIndex(r => hoy >= r[1] && hoy <= r[2]);
   if(idx < 0) idx = IATA_CAL.findIndex(r => r[1] > hoy);
-  const cab = ['Periodo','Facturacion desde','Facturacion hasta','Corte carga aerolineas','Reportes CASS disponibles','Corte correcciones agente','Facturacion disponible','Dia de remesa'];
+  const cab = ['Periodo','Facturacion desde','Facturacion hasta','Corte carga aerolineas','Reportes CASS disponibles','Corte correcciones agente','Facturacion disponible','Dia de pago'];
   const th = 'style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--gold);font-family:\'Space Grotesk\',sans-serif;font-size:11.5px;white-space:nowrap"';
   let html = '<thead><tr>' + cab.map(c => `<th ${th}>${c}</th>`).join('') + '</tr></thead><tbody>';
   IATA_CAL.forEach((r, i) => {
     const pasado = r[7] < hoy;
     const actual = i === idx;
     const style = actual ? 'background:rgba(212,175,55,.14);font-weight:600' : (pasado ? 'opacity:.45' : '');
-    html += `<tr style="${style}">` + r.map((v, j) => `<td style="padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap">${j === 0 ? v : iataFmt(v)}</td>`).join('') + '</tr>';
+    html += `<tr style="${style}">` + r.map((v, j) => { const dp = j === 7 ? iataDias(v, hoy) : 99; const rojo = j === 7 && dp >= 0 && dp <= 3; return `<td style="padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap${j === 7 ? ';font-weight:700' : ''}${rojo ? ';color:#E15A5A' : (j === 7 ? ';color:var(--gold)' : '')}">${j === 0 ? v : iataFmt(v)}</td>`; }).join('') + '</tr>';
   });
   html += '</tbody>';
   document.getElementById('iataTabla').innerHTML = html;
 
-  // Resumen: proximos eventos a partir de hoy
+  // Resumen: el dia de pago es lo mas importante (tarjeta grande arriba); luego los demas eventos
+  const nombres = [null,null,null,'Corte de carga a aerolineas','Reportes CASS disponibles','Corte de correcciones del agente','Facturacion disponible'];
+  const pago = IATA_CAL.filter(r => r[7] >= hoy).sort((a,b) => a[7] < b[7] ? -1 : 1)[0];
   const eventos = [];
-  const nombres = [null,null,null,'Corte de carga a aerolineas','Reportes CASS disponibles','Corte de correcciones del agente','Facturacion disponible','Dia de remesa'];
-  IATA_CAL.forEach(r => { for(let j = 3; j <= 7; j++){ if(r[j] >= hoy) eventos.push({f:r[j], n:nombres[j], p:r[0]}); } });
+  IATA_CAL.forEach(r => { for(let j = 3; j <= 6; j++){ if(r[j] >= hoy) eventos.push({f:r[j], n:nombres[j], p:r[0]}); } });
   eventos.sort((a,b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0);
-  const prox = eventos.slice(0, 4);
-  const dias = f => Math.round((new Date(f+'T00:00:00') - new Date(hoy+'T00:00:00')) / 86400000);
-  document.getElementById('iataResumen').innerHTML = prox.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">` + prox.map(e => `
-    <div style="flex:1;min-width:170px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
-      <div style="font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em">${e.n}</div>
-      <div style="font-size:15px;font-weight:700;color:var(--gold);font-family:'Space Grotesk',sans-serif">${iataFmt(e.f)}</div>
-      <div style="font-size:11px;color:var(--text-dim)">${dias(e.f) === 0 ? 'Hoy' : 'En ' + dias(e.f) + ' dias'} &middot; ${e.p}</div>
-    </div>`).join('') + '</div>' : '';
+  const prox = eventos.slice(0, 3);
+  let out = '';
+  if(pago){
+    const dp = iataDias(pago[7], hoy);
+    const rojo = dp <= 3;
+    const col = rojo ? '#E15A5A' : 'var(--gold)';
+    out += `<div style="background:var(--panel);border:2px solid ${col};border-radius:10px;padding:14px 18px;margin-bottom:12px;${rojo ? 'box-shadow:0 0 0 3px rgba(225,90,90,.18)' : ''}">
+      <div style="font-size:11px;color:${rojo ? '#E15A5A' : 'var(--text-dim)'};text-transform:uppercase;letter-spacing:.06em;font-weight:700">Proximo dia de pago${rojo ? ' &middot; ATENCION' : ''}</div>
+      <div style="font-size:28px;font-weight:800;color:${col};font-family:'Space Grotesk',sans-serif;line-height:1.2">${iataFmt(pago[7])}</div>
+      <div style="font-size:13px;color:${rojo ? '#E15A5A' : 'var(--text-dim)'};font-weight:${rojo ? '700' : '400'}">${dp === 0 ? 'Es HOY' : dp === 1 ? 'Es MANANA' : 'Faltan ' + dp + ' dias'} &middot; Periodo ${pago[0]} (${iataFmt(pago[1])} al ${iataFmt(pago[2])})</div>
+    </div>`;
+  }
+  if(prox.length){
+    out += `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">` + prox.map(e => {
+      const d = iataDias(e.f, hoy);
+      return `<div style="flex:1;min-width:170px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+        <div style="font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em">${e.n}</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text);font-family:'Space Grotesk',sans-serif">${iataFmt(e.f)}</div>
+        <div style="font-size:11px;color:var(--text-dim)">${d === 0 ? 'Hoy' : 'En ' + d + ' dias'} &middot; ${e.p}</div>
+      </div>`; }).join('') + '</div>';
+  }
+  document.getElementById('iataResumen').innerHTML = out;
 }
 
 const AD_MANEJOS = [
