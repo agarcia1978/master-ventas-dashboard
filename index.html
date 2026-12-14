@@ -911,7 +911,7 @@ function renderIata(){
   // periodo en curso: el que contiene hoy; si hoy es anterior a todo, el primero
   let idx = IATA_CAL.findIndex(r => hoy >= r[1] && hoy <= r[2]);
   if(idx < 0) idx = IATA_CAL.findIndex(r => r[1] > hoy);
-  const cab = ['Facturacion desde','Facturacion hasta','Corte carga aerolineas','Reportes CASS disponibles','Corte correcciones agente','Facturacion disponible','Dia de pago'];
+  const cab = ['Facturacion desde','Facturacion hasta','Corte carga aerolineas','Facturas Disponibles','Corte correcciones agente','Facturacion disponible','Dia de pago'];
   const th = 'style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--gold);font-family:\'Space Grotesk\',sans-serif;font-size:11.5px;white-space:nowrap"';
   let html = '<thead><tr>' + cab.map(c => `<th ${th}>${c}</th>`).join('') + '</tr></thead><tbody>';
   IATA_CAL.forEach((r, i) => {
@@ -924,7 +924,7 @@ function renderIata(){
   document.getElementById('iataTabla').innerHTML = html;
 
   // Resumen: el dia de pago es lo mas importante (tarjeta grande arriba); luego los demas eventos
-  const nombres = [null,null,null,'Corte de carga a aerolineas','Reportes CASS disponibles','Corte de correcciones del agente','Facturacion disponible'];
+  const nombres = [null,null,null,'Corte de carga a aerolineas','Facturas Disponibles','Corte de correcciones del agente','Facturacion disponible'];
   const pago = IATA_CAL.filter(r => r[7] >= hoy).sort((a,b) => a[7] < b[7] ? -1 : 1)[0];
   const eventos = [];
   IATA_CAL.forEach(r => { for(let j = 3; j <= 6; j++){ if(r[j] >= hoy) eventos.push({f:r[j], n:nombres[j], p:r[0]}); } });
