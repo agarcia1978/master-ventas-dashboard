@@ -239,7 +239,7 @@ body{
 <script>
 // Auto-actualizacion: si el navegador muestra una copia vieja guardada en cache, recarga la version nueva.
 (function(){
-  var BUILD = '20261214d';
+  var BUILD = '20261214e';
   window.__BUILD__ = BUILD;
   try{
     fetch(location.pathname + '?chk=' + Date.now(), {cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -943,10 +943,6 @@ function renderIata(){
   // Resumen: el dia de pago es lo mas importante (tarjeta grande arriba); luego los demas eventos
   const nombres = [null,null,null,'Corte de carga a aerolineas','Facturas Disponibles para correccion','Corte de correcciones del agente','Facturacion disponible'];
   const pago = IATA_CAL.filter(r => r[7] >= hoy).sort((a,b) => a[7] < b[7] ? -1 : 1)[0];
-  const eventos = [];
-  IATA_CAL.forEach(r => { for(let j = 3; j <= 6; j++){ if(r[j] >= hoy) eventos.push({f:r[j], n:nombres[j], p:r[0]}); } });
-  eventos.sort((a,b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0);
-  const prox = eventos.slice(0, 3);
   let out = '';
   if(pago){
     const dp = iataDias(pago[7], hoy);
@@ -968,15 +964,6 @@ function renderIata(){
       <div style="font-size:22px;font-weight:800;color:var(--gold);font-family:'Space Grotesk',sans-serif;line-height:1.2">${iataFmt(factDisp[4])}</div>
       <div style="font-size:13px;color:var(--text-dim)">${df === 0 ? 'Es HOY' : df === 1 ? 'Es MANANA' : 'Faltan ' + df + ' dias'} &middot; Facturacion del ${iataFmt(factDisp[1])} al ${iataFmt(factDisp[2])}</div>
     </div>`;
-  }
-  if(prox.length){
-    out += `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">` + prox.map(e => {
-      const d = iataDias(e.f, hoy);
-      return `<div style="flex:1;min-width:170px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
-        <div style="font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em">${e.n}</div>
-        <div style="font-size:15px;font-weight:700;color:var(--text);font-family:'Space Grotesk',sans-serif">${iataFmt(e.f)}</div>
-        <div style="font-size:11px;color:var(--text-dim)">${d === 0 ? 'Hoy' : d === 1 ? 'Manana' : 'En ' + d + ' dias'}</div>
-      </div>`; }).join('') + '</div>';
   }
   document.getElementById('iataResumen').innerHTML = out;
 }
