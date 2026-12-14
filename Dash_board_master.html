@@ -236,6 +236,22 @@ body{
 }
 .site-footer img{height:28px;width:auto;opacity:.9;}
 </style>
+<script>
+// Auto-actualizacion: si el navegador muestra una copia vieja guardada en cache, recarga la version nueva.
+(function(){
+  var BUILD = '20261214c';
+  window.__BUILD__ = BUILD;
+  try{
+    fetch(location.pathname + '?chk=' + Date.now(), {cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      var m = t.match(/var BUILD = '([^']+)'/);
+      if(m && m[1] !== BUILD && sessionStorage.getItem('reload_' + m[1]) !== '1'){
+        sessionStorage.setItem('reload_' + m[1], '1');
+        location.replace(location.pathname + '?v=' + m[1]);
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 
