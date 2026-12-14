@@ -911,7 +911,7 @@ function renderIata(){
   // periodo en curso: el que contiene hoy; si hoy es anterior a todo, el primero
   let idx = IATA_CAL.findIndex(r => hoy >= r[1] && hoy <= r[2]);
   if(idx < 0) idx = IATA_CAL.findIndex(r => r[1] > hoy);
-  const cab = ['Facturacion desde','Facturacion hasta','Corte carga aerolineas','Facturas Disponibles','Corte correcciones agente','Facturacion disponible','Dia de pago'];
+  const cab = ['Facturacion desde','Facturacion hasta','Corte carga aerolineas','Facturas Disponibles para correccion','Corte correcciones agente','Facturacion disponible','Dia de pago'];
   const th = 'style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--gold);font-family:\'Space Grotesk\',sans-serif;font-size:11.5px;white-space:nowrap"';
   let html = '<thead><tr>' + cab.map(c => `<th ${th}>${c}</th>`).join('') + '</tr></thead><tbody>';
   IATA_CAL.forEach((r, i) => {
@@ -924,7 +924,7 @@ function renderIata(){
   document.getElementById('iataTabla').innerHTML = html;
 
   // Resumen: el dia de pago es lo mas importante (tarjeta grande arriba); luego los demas eventos
-  const nombres = [null,null,null,'Corte de carga a aerolineas','Facturas Disponibles','Corte de correcciones del agente','Facturacion disponible'];
+  const nombres = [null,null,null,'Corte de carga a aerolineas','Facturas Disponibles para correccion','Corte de correcciones del agente','Facturacion disponible'];
   const pago = IATA_CAL.filter(r => r[7] >= hoy).sort((a,b) => a[7] < b[7] ? -1 : 1)[0];
   const eventos = [];
   IATA_CAL.forEach(r => { for(let j = 3; j <= 6; j++){ if(r[j] >= hoy) eventos.push({f:r[j], n:nombres[j], p:r[0]}); } });
@@ -939,6 +939,17 @@ function renderIata(){
       <div style="font-size:11px;color:${rojo ? '#E15A5A' : 'var(--text-dim)'};text-transform:uppercase;letter-spacing:.06em;font-weight:700">Proximo dia de pago${rojo ? ' &middot; ATENCION' : ''}</div>
       <div style="font-size:28px;font-weight:800;color:${col};font-family:'Space Grotesk',sans-serif;line-height:1.2">${iataFmt(pago[7])}</div>
       <div style="font-size:13px;color:${rojo ? '#E15A5A' : 'var(--text-dim)'};font-weight:${rojo ? '700' : '400'}">${dp === 0 ? 'Es HOY' : dp === 1 ? 'Es MANANA' : 'Faltan ' + dp + ' dias'} &middot; Pago del periodo del ${iataFmt(pago[1])} al ${iataFmt(pago[2])}</div>
+    </div>`;
+  }
+  // 2 dias despues de la fecha de pago, se destaca la fecha de Facturas Disponibles para correccion
+  const ultPago = IATA_CAL.filter(r => r[7] <= hoy).sort((a,b) => a[7] < b[7] ? 1 : -1)[0];
+  const factDisp = IATA_CAL.filter(r => r[4] >= hoy).sort((a,b) => a[4] < b[4] ? -1 : 1)[0];
+  if(ultPago && factDisp && iataDias(hoy, ultPago[7]) >= 2){
+    const df = iataDias(factDisp[4], hoy);
+    out += `<div style="background:var(--panel);border:2px solid var(--gold);border-radius:10px;padding:12px 18px;margin-bottom:12px">
+      <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Facturas Disponibles para correccion</div>
+      <div style="font-size:22px;font-weight:800;color:var(--gold);font-family:'Space Grotesk',sans-serif;line-height:1.2">${iataFmt(factDisp[4])}</div>
+      <div style="font-size:13px;color:var(--text-dim)">${df === 0 ? 'Es HOY' : df === 1 ? 'Es MANANA' : 'Faltan ' + df + ' dias'} &middot; Facturacion del ${iataFmt(factDisp[1])} al ${iataFmt(factDisp[2])}</div>
     </div>`;
   }
   if(prox.length){
